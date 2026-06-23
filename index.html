@@ -320,15 +320,37 @@
               </select>
             </div>
              <div class="form-group text-left mt-2">
+              <label>Época:</label>
+              <select id="qsDecade" class="filter-select">
+                <option value="all">Todas las épocas (1930 - 2026)</option>
+                <option value="2000">Era Moderna (2002 - 2026)</option>
+                <option value="1980">Finales S.XX (1982 - 1998)</option>
+                <option value="classic">Clásica (1930 - 1978)</option>
+              </select>
+            </div>
+             <div class="form-group text-left mt-2">
               <label>Modo de Elección:</label>
               <select id="qsPickerMode" class="filter-select">
                 <option value="daily">Reto Diario (Mismo para todos hoy)</option>
                 <option value="machine">La Máquina elige (Aleatorio)</option>
+                <option value="players">Cada jugador elige un jugador</option>
               </select>
             </div>
             <button class="btn-primary mt-4" id="btnStartMultiplayer">Comenzar Partida</button>
           </div>
           <div id="qsWaitingMsg" class="mt-4 text-muted">Esperando a que el host inicie la partida...</div>
+        </div>
+      </div>
+
+      <div id="qsChoosingPhase" class="waiting-room hidden">
+        <div class="config-card text-center">
+          <h3 class="text-gold">Fase de Selección</h3>
+          <p>Busca y elige al jugador que los demás deberán adivinar.</p>
+          <div class="wordle-search mt-4">
+            <input type="text" id="qsChoosingInput" placeholder="Busca un jugador..." autocomplete="off">
+            <div class="autocomplete-results" id="qsChoosingAutocomplete"></div>
+          </div>
+          <p id="qsChoosingStatus" class="mt-4 text-muted">Buscando jugador...</p>
         </div>
       </div>
 
@@ -364,9 +386,16 @@
         <p class="text-right mt-1 text-muted">Intentos: <span id="qsMyAttempts">5</span>/5</p>
         
         <div class="leaderboard mt-4">
-          <h4>Clasificación</h4>
+          <h4>🏆 Clasificación</h4>
           <ul id="qsLeaderboard"></ul>
         </div>
+
+        <div id="qsRoundEndMsg" class="hidden mt-3" style="background:rgba(255,255,255,0.05); border-radius:12px; padding:1rem; text-align:center;">
+          <p id="qsRoundResult" style="font-size:1.1rem; font-weight:700; margin-bottom:0.5rem;"></p>
+          <p style="font-size:0.85rem; color:var(--text-muted);">Puntos de esta ronda: <span id="qsRoundPoints" style="color:var(--gold); font-weight:bold;">0</span></p>
+        </div>
+
+        <button class="btn-primary mt-4 hidden" id="btnNextRoundQs" style="width: 100%;">Siguiente Ronda</button>
       </div>
     </main>
   </section>

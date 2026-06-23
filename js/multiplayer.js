@@ -28,6 +28,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnStart = document.getElementById('btnStartMultiplayer');
     const diffSelect = document.getElementById('qsDiff');
     const modeSelect = document.getElementById('qsPickerMode');
+    const qsDecade = document.getElementById('qsDecade');
+    const qsChoosingPhase = document.getElementById('qsChoosingPhase');
+    const qsChoosingInput = document.getElementById('qsChoosingInput');
+    const qsChoosingAutocomplete = document.getElementById('qsChoosingAutocomplete');
+    const qsChoosingStatus = document.getElementById('qsChoosingStatus');
 
     // UI Elements - Game
     const roundNum = document.getElementById('qsRoundNum');
@@ -41,25 +46,32 @@ document.addEventListener('DOMContentLoaded', () => {
     const autocompleteBox = document.getElementById('qsAutocomplete');
     const attemptsDisplay = document.getElementById('qsMyAttempts');
     const leaderboard = document.getElementById('qsLeaderboard');
+    const btnNextRoundQs = document.getElementById('btnNextRoundQs');
 
     // State
     let roomRef = null;
     let roomCode = null;
     let myId = null;
     let isHost = false;
+    let localScores = {}; // Track scores locally for mock mode
+
+    const MAX_ROUNDS = 6;
     
     let targetPlayer = null;
     let myAttempts = 5;
     let myPowerups = 3;
     let timerInterval = null;
     let currentQsMode = 'online'; // local, online
+    let roundTimeLeft = 60; // track for scoring
 
     window.resetQuienSoy = function() {
         clearInterval(timerInterval);
         gameBoard.classList.add('hidden');
         waitingRoom.classList.add('hidden');
+        qsChoosingPhase.classList.add('hidden');
         lobby.classList.remove('hidden');
         currentQsMode = 'online';
+        localScores = {};
     };
     
     function generateRoomCode() {
@@ -181,7 +193,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Listen for game start
         roomRef.child('status').on('value', snapshot => {
-            if (snapshot.val() === 'playing') {
+            const status = snapshot.val();
+            if (status === 'choosing') {
+                startChoosingPhase();
+            } else if (status === 'playing') {
                 startGame();
             }
         });
@@ -214,18 +229,49 @@ document.addEventListener('DOMContentLoaded', () => {
             startGameMock();
             return;
         }
-        // Update config and start
-        roomRef.update({
-            'config/diff': diffSelect.value,
-            'config/mode': modeSelect.value,
-            'status': 'playing',
-            'round': 1,
-            'state': selectNewTarget(diffSelect.value, modeSelect.value) // Firebase sync logic
-        });
+        const mode = modeSelect.value;
+        const config = { diff: diffSelect.value, mode: mode, decade: qsDecade.value };
+
+        if (mode === 'players') {
+            roomRef.update({
+                'config': config,
+                'status': 'choosing',
+                'round': 1
+            });
+        } else {
+            roomRef.update({
+                'config': config,
+                'status': 'playing',
+                'round': 1,
+                'state': selectNewTarget(config.diff, config.mode, config.decade)
+            });
+        }
     });
 
-    function selectNewTarget(diff, mode) {
+    function selectNewTarget(diff, mode, decade = 'all', choices = null, round = 1) {
         let pool = playersDB;
+
+        if (decade && decade !== 'all') {
+            pool = pool.filter(p => {
+                const year = parseInt(p.debut_mundial);
+                if (decade === '2000') return year >= 2002;
+                if (decade === '1980') return year >= 1982 && year < 2002;
+                if (decade === 'classic') return year <= 1978;
+                return true;
+            });
+        }
+
+        if (mode === 'players' && choices) {
+            const choiceIds = Object.values(choices);
+            const index = (round - 1) % choiceIds.length;
+            const targetId = choiceIds[index] || choiceIds[0];
+            return {
+                targetId: targetId,
+                startTime: Date.now(),
+                endTime: Date.now() + 60000
+            };
+        }
+
         if (diff === 'normal') {
             pool = pool.filter(p => p.mundiales_ganados > 0 || p.famoso);
         }
@@ -233,7 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let p;
         if (mode === 'daily') {
             const todayStr = new Date().toISOString().split('T')[0];
-            const seedStr = todayStr + diff + "quiensoy";
+            const seedStr = todayStr + diff + decade + "quiensoy";
             let hash = 0;
             for (let i = 0; i < seedStr.length; i++) {
                 hash = seedStr.charCodeAt(i) + ((hash << 5) - hash);
@@ -245,6 +291,8 @@ document.addEventListener('DOMContentLoaded', () => {
             p = pool[Math.floor(Math.random() * pool.length)];
         }
         
+        if (!p) p = playersDB[0];
+
         return {
             targetId: p.id,
             startTime: Date.now(),
@@ -252,27 +300,92 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
+    function startChoosingPhase() {
+        waitingRoom.classList.add('hidden');
+        qsChoosingPhase.classList.remove('hidden');
+
+        qsChoosingInput.addEventListener('input', () => {
+            const val = qsChoosingInput.value.toLowerCase().trim();
+            qsChoosingAutocomplete.innerHTML = '';
+            if (val.length < 2) return;
+
+            const matches = playersDB.filter(p => p.nombre_completo.toLowerCase().includes(val)).slice(0, 4);
+            matches.forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'autocomplete-item';
+                div.innerHTML = `${p.bandera} ${p.nombre_completo}`;
+                div.addEventListener('click', () => {
+                    qsChoosingAutocomplete.innerHTML = '';
+                    qsChoosingInput.value = p.nombre_completo;
+                    qsChoosingInput.disabled = true;
+                    qsChoosingStatus.textContent = "Has elegido a " + p.nombre_completo + ". Esperando a los demás...";
+                    
+                    roomRef.child('playerChoices/' + myId).set(p.id);
+                });
+                qsChoosingAutocomplete.appendChild(div);
+            });
+        });
+
+        if (isHost) {
+            roomRef.child('playerChoices').on('value', snap => {
+                const choices = snap.val() || {};
+                roomRef.child('players').once('value', pSnap => {
+                    const numPlayers = Object.keys(pSnap.val() || {}).length;
+                    if (Object.keys(choices).length === numPlayers && numPlayers > 0) {
+                        roomRef.child('config').once('value', cSnap => {
+                            const config = cSnap.val();
+                            roomRef.update({
+                                'status': 'playing',
+                                'state': selectNewTarget(config.diff, config.mode, config.decade, choices, 1)
+                            });
+                        });
+                    }
+                });
+            });
+        }
+    }
+
     function startGameMock() {
         waitingRoom.classList.add('hidden');
         gameBoard.classList.remove('hidden');
+        btnNextRoundQs.classList.add('hidden');
+        document.getElementById('qsRoundNum').textContent = 1;
         
-        const state = selectNewTarget(diffSelect.value, modeSelect.value);
+        const state = selectNewTarget(diffSelect.value, modeSelect.value, qsDecade.value);
         targetPlayer = playersDB.find(p => p.id === state.targetId);
+        if (!localScores[inputName.value || 'Tú']) localScores[inputName.value || 'Tú'] = 0;
         startRoundUI();
     }
 
     function startGame() {
         waitingRoom.classList.add('hidden');
+        qsChoosingPhase.classList.add('hidden');
         gameBoard.classList.remove('hidden');
+        btnNextRoundQs.classList.add('hidden');
+
+        // Live leaderboard updates
+        roomRef.child('players').on('value', snap => {
+            const players = snap.val() || {};
+            renderLeaderboard(players);
+        });
 
         roomRef.child('state').on('value', snapshot => {
             const state = snapshot.val();
             if (state && state.targetId) {
                 targetPlayer = playersDB.find(p => p.id === state.targetId);
-                startRoundUI();
+                if (targetPlayer) {
+                    roomRef.child('round').once('value', rSnap => {
+                        const r = rSnap.val() || 1;
+                        document.getElementById('qsRoundNum').textContent = r;
+                        document.getElementById('qsRoundEndMsg').classList.add('hidden');
+                        btnNextRoundQs.classList.add('hidden');
+                        startRoundUI();
+                    });
+                }
             }
         });
     }
+
 
     function startRoundUI() {
         myAttempts = 5;
@@ -290,9 +403,35 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Generate hangman string
-        const nameParts = targetPlayer.nombre_completo.split(' ');
-        let masked = nameParts.map(part => part.replace(/[a-zA-ZáéíóúÁÉÍÓÚñÑ]/g, '_ ')).join('   ');
-        hangmanName.textContent = masked;
+        hangmanName.style.color = 'var(--text-primary)';
+        
+        let maskedArray = [];
+        let unrevealedIndices = [];
+        const fullName = targetPlayer.nombre_completo;
+        for (let i = 0; i < fullName.length; i++) {
+            const char = fullName[i];
+            if (/[a-zA-ZáéíóúÁÉÍÓÚñÑ]/.test(char)) {
+                maskedArray.push('_');
+                unrevealedIndices.push(i);
+            } else {
+                maskedArray.push(char);
+            }
+        }
+        
+        function updateHangmanDisplay() {
+            let displayStr = "";
+            for (let i = 0; i < maskedArray.length; i++) {
+                if (maskedArray[i] === '_') {
+                    displayStr += '_ ';
+                } else if (maskedArray[i] === ' ') {
+                    displayStr += '   ';
+                } else {
+                    displayStr += maskedArray[i] + ' ';
+                }
+            }
+            hangmanName.textContent = displayStr.trim();
+        }
+        updateHangmanDisplay();
 
         window.availableHints = [
             `Nacionalidad: ${targetPlayer.seleccion}`,
@@ -306,15 +445,27 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelector('.qs-hints').innerHTML = '<p>Pista 1: <span id="qsHint1">' + window.availableHints.shift() + '</span></p>';
 
         // Timer
+        roundTimeLeft = 60;
         let timeLeft = 60;
         clearInterval(timerInterval);
         timerDisplay.textContent = timeLeft + 's';
         
         timerInterval = setInterval(() => {
             timeLeft--;
+            roundTimeLeft = timeLeft;
             timerDisplay.textContent = timeLeft + 's';
             
-            if (timeLeft % 10 === 0 && timeLeft > 0 && window.availableHints.length > 0) {
+            if (timeLeft % 10 === 0 && timeLeft > 0 && timeLeft < 60) {
+                if (unrevealedIndices.length > 0) {
+                    const randIdx = Math.floor(Math.random() * unrevealedIndices.length);
+                    const charIdx = unrevealedIndices[randIdx];
+                    maskedArray[charIdx] = fullName[charIdx];
+                    unrevealedIndices.splice(randIdx, 1);
+                    updateHangmanDisplay();
+                }
+            }
+
+            if (timeLeft % 12 === 0 && timeLeft > 0 && window.availableHints.length > 0) {
                 const p = document.createElement('p');
                 p.innerHTML = 'Pista: <span>' + window.availableHints.shift() + '</span>';
                 p.style.animation = 'fadeIn 0.5s';
@@ -364,21 +515,161 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function calcPoints(timeRemaining, attemptsLeft) {
+        // Max 500 pts: 300 base + up to 150 for speed + up to 50 for attempts saved
+        const speedBonus = Math.round((timeRemaining / 60) * 150);
+        const attemptBonus = attemptsLeft * 10;
+        return 300 + speedBonus + attemptBonus;
+    }
+
+    function renderLeaderboard(players) {
+        leaderboard.innerHTML = '';
+        const sorted = Object.entries(players).sort((a, b) => (b[1].score || 0) - (a[1].score || 0));
+        sorted.forEach(([id, p], idx) => {
+            const medals = ['🥇', '🥈', '🥉'];
+            const li = document.createElement('li');
+            const isMe = id === myId || (isMock && p.name === (inputName.value || 'Tú'));
+            li.style.cssText = `display:flex; justify-content:space-between; align-items:center;
+                padding:0.5rem 0.75rem; margin-bottom:0.4rem;
+                background:${isMe ? 'rgba(255,215,0,0.1)' : 'rgba(255,255,255,0.04)'};
+                border-radius:8px; border-left:3px solid ${isMe ? 'var(--gold)' : 'transparent'};`;
+            li.innerHTML = `<span>${medals[idx] || (idx+1)+'.'} ${p.name}${isMe ? ' <em style="font-size:0.75rem;color:var(--text-muted);">(tú)</em>' : ''}</span>
+                            <span style="color:var(--gold); font-weight:800; font-size:1.1rem;">${p.score || 0} pts</span>`;
+            leaderboard.appendChild(li);
+        });
+    }
+
     function endRound(win) {
         clearInterval(timerInterval);
         hangmanName.textContent = targetPlayer.nombre_completo;
         hangmanName.style.color = win ? 'var(--green)' : 'var(--red)';
+
+        const pts = win ? calcPoints(roundTimeLeft, myAttempts) : 0;
+        const roundEndMsg = document.getElementById('qsRoundEndMsg');
+        const roundResult = document.getElementById('qsRoundResult');
+        const roundPoints = document.getElementById('qsRoundPoints');
+        roundEndMsg.classList.remove('hidden');
+        if (win) {
+            roundResult.textContent = '¡Acertaste! ⚡';
+            roundResult.style.color = 'var(--green)';
+        } else {
+            roundResult.textContent = 'Era: ' + targetPlayer.nombre_completo;
+            roundResult.style.color = 'var(--red)';
+        }
+        roundPoints.textContent = '+' + pts;
         
-        if (win && !isMock) {
-            // Calcular puntos (100 base + segundos restantes)
-            const score = 100 + parseInt(timerDisplay.textContent);
-            roomRef.child(`players/${myId}/score`).transaction(current => (current || 0) + score);
+        if (isMock) {
+            const myName = inputName.value || 'Tú';
+            localScores[myName] = (localScores[myName] || 0) + pts;
+            // Render local leaderboard
+            const localPlayers = {};
+            for (const [name, score] of Object.entries(localScores)) {
+                localPlayers[name] = { name, score };
+            }
+            renderLeaderboard(localPlayers);
+        } else if (win) {
+            roomRef.child(`players/${myId}/score`).transaction(current => (current || 0) + pts);
         }
 
+        // Check if this was round 6 (final)
+        const currentRoundNum = parseInt(document.getElementById('qsRoundNum').textContent) || 1;
+        const isFinalRound = currentRoundNum >= MAX_ROUNDS;
+
         setTimeout(() => {
-            alert(win ? '¡Acertaste!' : 'Te quedaste sin intentos o tiempo. Era ' + targetPlayer.nombre_completo);
-            // En un sistema real, aquí se sincroniza la siguiente ronda con Firebase
-        }, 1000);
+            if (isFinalRound) {
+                btnNextRoundQs.textContent = '🏆 Ver Resultados Finales';
+                btnNextRoundQs.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
+            } else {
+                btnNextRoundQs.textContent = `Siguiente Ronda (${currentRoundNum + 1}/${MAX_ROUNDS})`;
+                btnNextRoundQs.style.background = '';
+            }
+            if (isHost || isMock) {
+                btnNextRoundQs.classList.remove('hidden');
+            }
+        }, 800);
+    }
+
+    btnNextRoundQs.addEventListener('click', () => {
+        const currentRoundNum = parseInt(document.getElementById('qsRoundNum').textContent) || 1;
+        const isFinalRound = currentRoundNum >= MAX_ROUNDS;
+
+        if (isFinalRound) {
+            // Show final results
+            showFinalResults();
+            return;
+        }
+
+        btnNextRoundQs.classList.add('hidden');
+        document.getElementById('qsRoundEndMsg').classList.add('hidden');
+        if (isMock) {
+            const nextRound = currentRoundNum + 1;
+            document.getElementById('qsRoundNum').textContent = nextRound;
+            const state = selectNewTarget(diffSelect.value, modeSelect.value, qsDecade.value);
+            targetPlayer = playersDB.find(p => p.id === state.targetId);
+            startRoundUI();
+        } else {
+            roomRef.child('round').once('value', snapR => {
+                const currentRound = snapR.val() || 1;
+                const nextRound = currentRound + 1;
+                roomRef.child('config').once('value', snapConf => {
+                    const config = snapConf.val();
+                    roomRef.child('playerChoices').once('value', snapChoices => {
+                        roomRef.update({
+                            'round': nextRound,
+                            'state': selectNewTarget(config.diff, config.mode, config.decade, snapChoices.val(), nextRound)
+                        });
+                    });
+                });
+            });
+        }
+    });
+
+    function showFinalResults() {
+        clearInterval(timerInterval);
+        gameBoard.classList.add('hidden');
+        
+        // Reuse waiting room style for final screen
+        const finalDiv = document.getElementById('qsWaitingRoom');
+        finalDiv.classList.remove('hidden');
+        finalDiv.querySelector('.config-card').innerHTML = `
+            <h2 style="color:var(--gold); margin-bottom:1rem;">🏆 ¡Fin de la Partida!</h2>
+            <p style="color:var(--text-muted); margin-bottom:1.5rem;">Clasificación Final</p>
+            <ul id="qsFinalLeaderboard" style="list-style:none; padding:0; text-align:left;"></ul>
+            <button class="btn-primary mt-4" style="width:100%;" onclick="window.resetQuienSoy()">↺ Jugar de Nuevo</button>
+        `;
+        
+        const finalLB = document.getElementById('qsFinalLeaderboard');
+        if (isMock) {
+            const sorted = Object.entries(localScores).sort((a, b) => b[1] - a[1]);
+            const medals = ['🥇', '🥈', '🥉'];
+            sorted.forEach(([name, score], idx) => {
+                const li = document.createElement('li');
+                li.style.cssText = `display:flex; justify-content:space-between; padding:0.75rem 1rem;
+                    margin-bottom:0.5rem; border-radius:10px;
+                    background:${idx === 0 ? 'rgba(255,215,0,0.15)' : 'rgba(255,255,255,0.04)'};
+                    border:1px solid ${idx === 0 ? 'var(--gold)' : 'rgba(255,255,255,0.1)'};`;
+                li.innerHTML = `<span style="font-weight:600;">${medals[idx] || (idx+1)+'.'} ${name}</span>
+                                <span style="color:var(--gold); font-weight:800; font-size:1.2rem;">${score} pts</span>`;
+                finalLB.appendChild(li);
+            });
+        } else {
+            roomRef.child('players').once('value', snap => {
+                const players = snap.val() || {};
+                const sorted = Object.entries(players).sort((a, b) => (b[1].score || 0) - (a[1].score || 0));
+                const medals = ['🥇', '🥈', '🥉'];
+                sorted.forEach(([id, p], idx) => {
+                    const li = document.createElement('li');
+                    const isMe = id === myId;
+                    li.style.cssText = `display:flex; justify-content:space-between; padding:0.75rem 1rem;
+                        margin-bottom:0.5rem; border-radius:10px;
+                        background:${idx === 0 ? 'rgba(255,215,0,0.15)' : 'rgba(255,255,255,0.04)'};
+                        border:1px solid ${idx === 0 ? 'var(--gold)' : 'rgba(255,255,255,0.1)'};`;
+                    li.innerHTML = `<span style="font-weight:600;">${medals[idx] || (idx+1)+'.'} ${p.name}${isMe ? ' (tú)' : ''}</span>
+                                    <span style="color:var(--gold); font-weight:800; font-size:1.2rem;">${p.score || 0} pts</span>`;
+                    finalLB.appendChild(li);
+                });
+            });
+        }
     }
 
     // Powerups
