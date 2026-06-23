@@ -185,6 +185,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 startGame();
             }
         });
+
+        // Listen for events (fog, minus)
+        roomRef.child('events').on('child_added', snapshot => {
+            const event = snapshot.val();
+            if (event && event.sourceId !== myId) {
+                if (event.type === 'fog') {
+                    const gameDiv = document.getElementById('qsGame');
+                    gameDiv.style.filter = 'blur(8px)';
+                    gameDiv.style.pointerEvents = 'none';
+                    setTimeout(() => {
+                        gameDiv.style.filter = 'none';
+                        gameDiv.style.pointerEvents = 'auto';
+                    }, 20000);
+                } else if (event.type === 'minus') {
+                    if (myAttempts > 0) {
+                        myAttempts--;
+                        attemptsDisplay.textContent = myAttempts;
+                        if (myAttempts <= 0) endRound(false);
+                    }
+                }
+            }
+        });
     }
 
     btnStart.addEventListener('click', () => {
@@ -258,14 +280,30 @@ document.addEventListener('DOMContentLoaded', () => {
         attemptsDisplay.textContent = myAttempts;
         powerupsLeft.textContent = myPowerups;
         
+        // Hide multiplayer powerups in local mode
+        if (currentQsMode === 'local') {
+            document.querySelector('[data-power="fog"]').style.display = 'none';
+            document.querySelector('[data-power="minus"]').style.display = 'none';
+        } else {
+            document.querySelector('[data-power="fog"]').style.display = 'inline-block';
+            document.querySelector('[data-power="minus"]').style.display = 'inline-block';
+        }
+
         // Generate hangman string
         const nameParts = targetPlayer.nombre_completo.split(' ');
         let masked = nameParts.map(part => part.replace(/[a-zA-ZáéíóúÁÉÍÓÚñÑ]/g, '_ ')).join('   ');
         hangmanName.textContent = masked;
 
-        hint1.textContent = `Nacionalidad: ${targetPlayer.seleccion}`;
-        hint2.className = 'blurred';
-        hint2.textContent = `Posición: ${targetPlayer.posicion} - Mundiales Ganados: ${targetPlayer.mundiales_ganados}`;
+        window.availableHints = [
+            `Nacionalidad: ${targetPlayer.seleccion}`,
+            `Posición: ${targetPlayer.posicion}`,
+            `Mundiales Ganados: ${targetPlayer.mundiales_ganados}`,
+            `Debut en Mundial: ${targetPlayer.debut_mundial}`,
+            `Famoso: ${targetPlayer.famoso ? 'Sí' : 'No'}`,
+            `Letras: ${targetPlayer.nombre_completo.replace(/\s/g, '').length}`
+        ];
+
+        document.querySelector('.qs-hints').innerHTML = '<p>Pista 1: <span id="qsHint1">' + window.availableHints.shift() + '</span></p>';
 
         // Timer
         let timeLeft = 60;
@@ -275,9 +313,14 @@ document.addEventListener('DOMContentLoaded', () => {
         timerInterval = setInterval(() => {
             timeLeft--;
             timerDisplay.textContent = timeLeft + 's';
-            if (timeLeft === 30) {
-                hint2.classList.remove('blurred');
+            
+            if (timeLeft % 10 === 0 && timeLeft > 0 && window.availableHints.length > 0) {
+                const p = document.createElement('p');
+                p.innerHTML = 'Pista: <span>' + window.availableHints.shift() + '</span>';
+                p.style.animation = 'fadeIn 0.5s';
+                document.querySelector('.qs-hints').appendChild(p);
             }
+
             if (timeLeft <= 0) {
                 clearInterval(timerInterval);
                 endRound(false);
@@ -347,13 +390,28 @@ document.addEventListener('DOMContentLoaded', () => {
             
             const power = btn.getAttribute('data-power');
             if (power === 'hint') {
-                hint2.classList.remove('blurred');
-                hint2.innerHTML += ` | Debut: ${targetPlayer.debut_mundial}`;
+                if (window.availableHints && window.availableHints.length > 0) {
+                    const p = document.createElement('p');
+                    p.innerHTML = '<span style="color:var(--gold)">Pista Extra: ' + window.availableHints.shift() + '</span>';
+                    p.style.animation = 'fadeIn 0.5s';
+                    document.querySelector('.qs-hints').appendChild(p);
+                } else {
+                    alert("No hay más pistas disponibles.");
+                    myPowerups++;
+                    powerupsLeft.textContent = myPowerups;
+                }
             } else if (power === 'fog') {
-                alert("Niebla enviada a rivales (simulado)");
-                // Sincronizar vía Firebase enviando evento de niebla
+                if (isMock) {
+                    alert("No hay rivales en modo local");
+                } else {
+                    roomRef.child('events').push({ type: 'fog', sourceId: myId });
+                }
             } else if (power === 'minus') {
-                alert("Intento restado a un rival (simulado)");
+                if (isMock) {
+                    alert("No hay rivales en modo local");
+                } else {
+                    roomRef.child('events').push({ type: 'minus', sourceId: myId });
+                }
             }
         });
     });
