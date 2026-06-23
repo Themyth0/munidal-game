@@ -70,8 +70,8 @@
     document.getElementById('btnSetupStart').onclick = () => startDraft();
 
     // Online actions
-    document.getElementById('btnCreateRoom').onclick = createRoom;
-    document.getElementById('btnJoinRoom').onclick = joinRoom;
+    document.getElementById('btnDraftCreateRoom').onclick = createRoom;
+    document.getElementById('btnDraftJoinRoom').onclick = joinRoom;
     document.getElementById('btnLobbyBack').onclick = () => showPhase(1);
     document.getElementById('btnLobbyStart').onclick = () => {
       if (S.room.code && window.db) {
