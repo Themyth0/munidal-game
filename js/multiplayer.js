@@ -3,8 +3,11 @@
 document.addEventListener('DOMContentLoaded', () => {
     // Si Firebase no está configurado correctamente, simulamos de forma local para demostración.
     let isMock = false;
-    if (typeof window.db === 'undefined') {
+    if (typeof window.db === 'undefined' || window.db === null) {
         isMock = true;
+        console.warn('⚠️ Firebase no disponible. Modo simulado activado.');
+    } else {
+        console.log('✅ Multijugador: Firebase disponible, modo online activo.');
     }
 
     const playersDB = window.JUGADORES || [];
@@ -62,7 +65,30 @@ document.addEventListener('DOMContentLoaded', () => {
     let myPowerups = 3;
     let timerInterval = null;
     let currentQsMode = 'online'; // local, online
+    let currentRoomMode = null;    // machine, daily, players
     let roundTimeLeft = 60; // track for scoring
+
+    // ── Reto Diario: una sola partida por día ──────────────────────────────
+    function getDailyKey() {
+        return 'mundiadle_qs_daily_' + new Date().toISOString().split('T')[0];
+    }
+    function isDailyPlayed() {
+        return localStorage.getItem(getDailyKey()) !== null;
+    }
+    function markDailyPlayed(win) {
+        localStorage.setItem(getDailyKey(), JSON.stringify({ win, ts: Date.now() }));
+    }
+    function showDailyAlreadyPlayed() {
+        const data = JSON.parse(localStorage.getItem(getDailyKey()) || '{}');
+        const nextMidnight = new Date();
+        nextMidnight.setHours(24, 0, 0, 0);
+        const hoursLeft = Math.ceil((nextMidnight - Date.now()) / 3600000);
+        const msg = data.win
+            ? `✅ ¡Ya jugaste el Reto Diario de hoy y acertaste! Vuelve en ${hoursLeft}h para el siguiente reto.`
+            : `❌ Ya jugaste el Reto Diario de hoy. Vuelve en ${hoursLeft}h para intentarlo de nuevo.`;
+        alert(msg);
+    }
+    // ──────────────────────────────────────────────────────────────────────
 
     window.resetQuienSoy = function() {
         clearInterval(timerInterval);
@@ -159,6 +185,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
 
+                // Bloquear unirse a sala de Reto Diario si ya se jugó hoy
+                const roomMode = (roomData.config || {}).mode;
+                if (roomMode === 'daily' && isDailyPlayed()) {
+                    showDailyAlreadyPlayed();
+                    return;
+                }
+
                 roomCode = code;
                 myId = window.db.ref().push().key;
                 isHost = false;
@@ -232,13 +265,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const mode = modeSelect.value;
         const config = { diff: diffSelect.value, mode: mode, decade: qsDecade.value };
 
+        // Bloquear Reto Diario si ya se jugó hoy
+        if (mode === 'daily' && isDailyPlayed()) {
+            showDailyAlreadyPlayed();
+            return;
+        }
+
         if (mode === 'players') {
+            // Modo híbrido: cada jugador elige 1, la máquina completa las rondas restantes
             roomRef.update({
                 'config': config,
                 'status': 'choosing',
                 'round': 1
             });
         } else {
+            // Máquina o Diario: elige directamente sin fase de elección
             roomRef.update({
                 'config': config,
                 'status': 'playing',
@@ -259,44 +300,41 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (decade === 'classic') return year <= 1978;
                 return true;
             });
+            if (pool.length === 0) pool = playersDB;
         }
 
+        // Modo híbrido: las primeras N rondas usan elecciones de jugadores,
+        // las rondas restantes las elige la máquina aleatoriamente
         if (mode === 'players' && choices) {
             const choiceIds = Object.values(choices);
-            const index = (round - 1) % choiceIds.length;
-            const targetId = choiceIds[index] || choiceIds[0];
-            return {
-                targetId: targetId,
-                startTime: Date.now(),
-                endTime: Date.now() + 60000
-            };
+            if (round <= choiceIds.length) {
+                // Ronda dentro del rango de elecciones de jugadores
+                const targetId = choiceIds[round - 1];
+                return {
+                    targetId: targetId,
+                    startTime: Date.now(),
+                    endTime: Date.now() + 60000,
+                    isPlayerChoice: true,
+                    choiceRound: round
+                };
+            }
+            // Si la ronda supera el número de jugadores → máquina elige aleatoriamente
+            console.log(`Ronda ${round}: ${choiceIds.length} elecciones agotadas, la máquina elige.`);
         }
 
+        // Selección por máquina
         if (diff === 'normal') {
             pool = pool.filter(p => p.mundiales_ganados > 0 || p.famoso);
+            if (pool.length === 0) pool = playersDB;
         }
 
-        let p;
-        if (mode === 'daily') {
-            const todayStr = new Date().toISOString().split('T')[0];
-            const seedStr = todayStr + diff + decade + "quiensoy";
-            let hash = 0;
-            for (let i = 0; i < seedStr.length; i++) {
-                hash = seedStr.charCodeAt(i) + ((hash << 5) - hash);
-                hash = hash & hash;
-            }
-            const index = Math.abs(hash) % pool.length;
-            p = pool[index];
-        } else {
-            p = pool[Math.floor(Math.random() * pool.length)];
-        }
-        
-        if (!p) p = playersDB[0];
+        const p = pool[Math.floor(Math.random() * pool.length)] || playersDB[0];
 
         return {
             targetId: p.id,
             startTime: Date.now(),
-            endTime: Date.now() + 60000 // 60s
+            endTime: Date.now() + 60000,
+            isPlayerChoice: false
         };
     }
 
@@ -304,22 +342,33 @@ document.addEventListener('DOMContentLoaded', () => {
         waitingRoom.classList.add('hidden');
         qsChoosingPhase.classList.remove('hidden');
 
-        qsChoosingInput.addEventListener('input', () => {
-            const val = qsChoosingInput.value.toLowerCase().trim();
+        // Actualizar texto para indicar la mecánica híbrida
+        const choosingDesc = qsChoosingPhase.querySelector('p');
+        if (choosingDesc) {
+            choosingDesc.innerHTML = 'Elige al jugador que los demás deberán adivinar.<br><span style="font-size:0.85rem;color:var(--text-muted);">🤖 La máquina completará las rondas restantes automáticamente.</span>';
+        }
+
+        // Limpiar listener anterior para evitar duplicados
+        const newInput = qsChoosingInput.cloneNode(true);
+        qsChoosingInput.parentNode.replaceChild(newInput, qsChoosingInput);
+        const activeInput = document.getElementById('qsChoosingInput');
+
+        activeInput.addEventListener('input', () => {
+            const val = activeInput.value.toLowerCase().trim();
             qsChoosingAutocomplete.innerHTML = '';
             if (val.length < 2) return;
 
-            const matches = playersDB.filter(p => p.nombre_completo.toLowerCase().includes(val)).slice(0, 4);
+            const matches = playersDB.filter(p => p.nombre_completo.toLowerCase().includes(val)).slice(0, 5);
             matches.forEach(p => {
                 const div = document.createElement('div');
                 div.className = 'autocomplete-item';
                 div.innerHTML = `${p.bandera} ${p.nombre_completo}`;
                 div.addEventListener('click', () => {
                     qsChoosingAutocomplete.innerHTML = '';
-                    qsChoosingInput.value = p.nombre_completo;
-                    qsChoosingInput.disabled = true;
-                    qsChoosingStatus.textContent = "Has elegido a " + p.nombre_completo + ". Esperando a los demás...";
-                    
+                    activeInput.value = p.nombre_completo;
+                    activeInput.disabled = true;
+                    qsChoosingStatus.textContent = `✅ Has elegido a ${p.nombre_completo}. Esperando a los demás...`;
+                    qsChoosingStatus.style.color = 'var(--green)';
                     roomRef.child('playerChoices/' + myId).set(p.id);
                 });
                 qsChoosingAutocomplete.appendChild(div);
@@ -327,16 +376,26 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         if (isHost) {
+            // Mostrar progreso de elecciones en tiempo real
             roomRef.child('playerChoices').on('value', snap => {
                 const choices = snap.val() || {};
                 roomRef.child('players').once('value', pSnap => {
                     const numPlayers = Object.keys(pSnap.val() || {}).length;
-                    if (Object.keys(choices).length === numPlayers && numPlayers > 0) {
+                    const numChosen = Object.keys(choices).length;
+
+                    // Actualizar estado para todos (via Firebase status msg si quisiéramos, aquí solo host)
+                    if (numChosen < numPlayers) {
+                        console.log(`Esperando elecciones: ${numChosen}/${numPlayers}`);
+                    }
+
+                    if (numChosen === numPlayers && numPlayers > 0) {
                         roomRef.child('config').once('value', cSnap => {
                             const config = cSnap.val();
+                            // Guardar también el número de elecciones en config para las rondas futuras
                             roomRef.update({
+                                'config/numPlayerChoices': numPlayers,
                                 'status': 'playing',
-                                'state': selectNewTarget(config.diff, config.mode, config.decade, choices, 1)
+                                'state': selectNewTarget(config.diff, 'players', config.decade, choices, 1)
                             });
                         });
                     }
@@ -346,43 +405,62 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function startGameMock() {
+        currentRoomMode = modeSelect.value;
+
+        // Reto Diario en modo local: bloquear si ya se jugó
+        if (currentRoomMode === 'daily' && isDailyPlayed()) {
+            showDailyAlreadyPlayed();
+            return;
+        }
+
         waitingRoom.classList.add('hidden');
         gameBoard.classList.remove('hidden');
         btnNextRoundQs.classList.add('hidden');
         document.getElementById('qsRoundNum').textContent = 1;
         
-        const state = selectNewTarget(diffSelect.value, modeSelect.value, qsDecade.value);
+        const state = selectNewTarget(diffSelect.value, currentRoomMode, qsDecade.value);
         targetPlayer = playersDB.find(p => p.id === state.targetId);
         if (!localScores[inputName.value || 'Tú']) localScores[inputName.value || 'Tú'] = 0;
         startRoundUI();
     }
 
     function startGame() {
-        waitingRoom.classList.add('hidden');
-        qsChoosingPhase.classList.add('hidden');
-        gameBoard.classList.remove('hidden');
-        btnNextRoundQs.classList.add('hidden');
+        // Leer la config de la sala y bloquear Reto Diario si ya se jugó
+        roomRef.child('config').once('value', cfgSnap => {
+            currentRoomMode = (cfgSnap.val() || {}).mode || 'machine';
 
-        // Live leaderboard updates
-        roomRef.child('players').on('value', snap => {
-            const players = snap.val() || {};
-            renderLeaderboard(players);
-        });
-
-        roomRef.child('state').on('value', snapshot => {
-            const state = snapshot.val();
-            if (state && state.targetId) {
-                targetPlayer = playersDB.find(p => p.id === state.targetId);
-                if (targetPlayer) {
-                    roomRef.child('round').once('value', rSnap => {
-                        const r = rSnap.val() || 1;
-                        document.getElementById('qsRoundNum').textContent = r;
-                        document.getElementById('qsRoundEndMsg').classList.add('hidden');
-                        btnNextRoundQs.classList.add('hidden');
-                        startRoundUI();
-                    });
-                }
+            if (currentRoomMode === 'daily' && isDailyPlayed()) {
+                showDailyAlreadyPlayed();
+                window.resetQuienSoy();
+                return;
             }
+
+            waitingRoom.classList.add('hidden');
+            qsChoosingPhase.classList.add('hidden');
+            gameBoard.classList.remove('hidden');
+            btnNextRoundQs.classList.add('hidden');
+
+            // Live leaderboard updates
+            roomRef.child('players').on('value', snap => {
+                const players = snap.val() || {};
+                renderLeaderboard(players);
+            });
+
+            roomRef.child('state').on('value', snapshot => {
+                const state = snapshot.val();
+                if (state && state.targetId) {
+                    targetPlayer = playersDB.find(p => p.id === state.targetId);
+                    if (targetPlayer) {
+                        roomRef.child('round').once('value', rSnap => {
+                            const r = rSnap.val() || 1;
+                            document.getElementById('qsRoundNum').textContent = r;
+                            document.getElementById('qsRoundEndMsg').classList.add('hidden');
+                            btnNextRoundQs.classList.add('hidden');
+                            startRoundUI();
+                        });
+                    }
+                }
+            });
         });
     }
 
@@ -574,6 +652,23 @@ document.addEventListener('DOMContentLoaded', () => {
         // Check if this was round 6 (final)
         const currentRoundNum = parseInt(document.getElementById('qsRoundNum').textContent) || 1;
         const isFinalRound = currentRoundNum >= MAX_ROUNDS;
+        const isDaily = currentRoomMode === 'daily';
+
+        // Reto Diario: marcar como jugado y solo mostrar "Volver"
+        if (isDaily) {
+            markDailyPlayed(win);
+            setTimeout(() => {
+                btnNextRoundQs.textContent = '← Volver al Inicio';
+                btnNextRoundQs.style.background = 'linear-gradient(135deg, #6b7280, #4b5563)';
+                btnNextRoundQs.classList.remove('hidden');
+                // Reemplazamos el listener con uno de un solo uso que vuelve al lobby
+                btnNextRoundQs.onclick = () => {
+                    btnNextRoundQs.onclick = null;
+                    window.resetQuienSoy();
+                };
+            }, 800);
+            return;
+        }
 
         setTimeout(() => {
             if (isFinalRound) {
@@ -594,17 +689,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const isFinalRound = currentRoundNum >= MAX_ROUNDS;
 
         if (isFinalRound) {
-            // Show final results
             showFinalResults();
             return;
         }
 
         btnNextRoundQs.classList.add('hidden');
         document.getElementById('qsRoundEndMsg').classList.add('hidden');
+
         if (isMock) {
             const nextRound = currentRoundNum + 1;
             document.getElementById('qsRoundNum').textContent = nextRound;
-            const state = selectNewTarget(diffSelect.value, modeSelect.value, qsDecade.value);
+            // En mock siempre usa máquina
+            const state = selectNewTarget(diffSelect.value, 'machine', qsDecade.value);
             targetPlayer = playersDB.find(p => p.id === state.targetId);
             startRoundUI();
         } else {
@@ -613,10 +709,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 const nextRound = currentRound + 1;
                 roomRef.child('config').once('value', snapConf => {
                     const config = snapConf.val();
+                    // Siempre pasamos playerChoices para el modo híbrido
                     roomRef.child('playerChoices').once('value', snapChoices => {
+                        const state = selectNewTarget(
+                            config.diff,
+                            'players',          // siempre 'players' para activar lógica híbrida
+                            config.decade,
+                            snapChoices.val(),  // elecciones de jugadores
+                            nextRound           // la ronda decide si usa elección o máquina
+                        );
                         roomRef.update({
                             'round': nextRound,
-                            'state': selectNewTarget(config.diff, config.mode, config.decade, snapChoices.val(), nextRound)
+                            'state': state
                         });
                     });
                 });

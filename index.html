@@ -329,13 +329,13 @@
               </select>
             </div>
              <div class="form-group text-left mt-2">
-              <label>Modo de Elección:</label>
-              <select id="qsPickerMode" class="filter-select">
-                <option value="daily">Reto Diario (Mismo para todos hoy)</option>
-                <option value="machine">La Máquina elige (Aleatorio)</option>
-                <option value="players">Cada jugador elige un jugador</option>
-              </select>
-            </div>
+               <label>Modo de Elección:</label>
+               <select id="qsPickerMode" class="filter-select">
+                 <option value="daily">Reto Diario (Mismo para todos hoy)</option>
+                 <option value="machine">La Máquina elige (Aleatorio)</option>
+                 <option value="players">🎮 Jugadores eligen + Máquina completa</option>
+               </select>
+             </div>
             <button class="btn-primary mt-4" id="btnStartMultiplayer">Comenzar Partida</button>
           </div>
           <div id="qsWaitingMsg" class="mt-4 text-muted">Esperando a que el host inicie la partida...</div>
@@ -676,8 +676,15 @@
       measurementId: "G-BZLN4XVEM7"
     };
     try {
-        firebase.initializeApp(firebaseConfig);
-        window.db = firebase.database();
+        // Si la app ya existe (p.ej. recarga), la reutilizamos
+        let app;
+        if (firebase.apps && firebase.apps.length > 0) {
+            app = firebase.apps[0];
+        } else {
+            app = firebase.initializeApp(firebaseConfig);
+        }
+        window.db = firebase.database(app);
+        console.log('✅ Firebase conectado:', firebaseConfig.databaseURL);
     } catch(e) {
         console.error("Error al inicializar Firebase:", e);
     }
