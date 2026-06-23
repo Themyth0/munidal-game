@@ -1,0 +1,895 @@
+/* ============================================================
+   ESTILOS ESPECÍFICOS PARA LOS MODOS DE JUEGO (Wordle, Multiplayer, Draft)
+   ============================================================ */
+
+/* NAVEGACIÓN SPA */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background: rgba(5, 8, 16, 0.95);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--bg-border);
+  padding: 0.6rem 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-x: auto;
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.logo-text {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: var(--text-primary);
+  letter-spacing: 1px;
+}
+
+.nav-links {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.nav-links::-webkit-scrollbar { display: none; }
+
+.nav-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: 0.82rem;
+  cursor: pointer;
+  padding: 0.4rem 0.7rem;
+  border-radius: 8px;
+  transition: var(--transition);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.nav-btn:hover {
+  color: var(--gold);
+  background: rgba(245, 200, 66, 0.1);
+}
+
+.nav-btn.active {
+  color: var(--gold);
+  background: rgba(245, 200, 66, 0.15);
+  border: 1px solid rgba(245, 200, 66, 0.3);
+}
+
+/* VISTAS */
+.view-section {
+  display: none;
+  animation: fadeIn 0.4s ease-out forwards;
+}
+.view-section.active {
+  display: block;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* HOME MODES */
+.hero-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+  width: 100%;
+  max-width: 900px;
+  padding: 0 0.5rem;
+  box-sizing: border-box;
+}
+
+.mode-card {
+  background: var(--bg-card);
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-lg);
+  padding: 1.2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.mode-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--gold);
+  box-shadow: var(--shadow-glow);
+}
+
+.mode-icon {
+  font-size: 2rem;
+  margin-bottom: 0.75rem;
+}
+
+.mode-card h3 {
+  color: var(--text-primary);
+  margin-bottom: 0.4rem;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+}
+
+.mode-card p {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+
+/* GAME CONTAINERS (WORDLE & OTHERS) */
+.game-container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 0 1rem;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+.section-header h2 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 2.5rem;
+  color: var(--gold);
+  margin-bottom: 0.5rem;
+}
+.section-header p {
+  color: var(--text-secondary);
+}
+
+.config-card {
+  background: var(--bg-card);
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  margin-bottom: 2rem;
+}
+
+.config-card h3 {
+  margin-bottom: 1.5rem;
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.form-group {
+  margin-bottom: 1.5rem;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+}
+
+.radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.radio-group label {
+  text-transform: none;
+  font-weight: 400;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 1rem;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: #000;
+  border: none;
+  border-radius: var(--radius);
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: var(--transition);
+  font-family: 'Inter', sans-serif;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(245, 200, 66, 0.4);
+}
+.btn-secondary {
+  width: 100%;
+  padding: 1rem;
+  background: var(--bg-dark);
+  color: var(--text-primary);
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.btn-secondary:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+
+/* WORDLE BOARD */
+.game-board {
+  background: var(--bg-card);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  position: relative;
+  animation: fadeSlideUp 0.6s ease-out;
+}
+
+/* DRAFT BOARD (PITCH) — see .pitch-container section below */
+
+.game-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--bg-border);
+}
+
+.game-info {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.diff-badge {
+  font-size: 0.7rem;
+  padding: 0.2rem 0.5rem;
+}
+
+.lives-count {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.btn-icon {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: var(--transition);
+}
+.btn-icon:hover {
+  opacity: 1;
+  transform: rotate(180deg);
+}
+
+.hints-box {
+  background: rgba(232, 64, 87, 0.1);
+  border: 1px solid rgba(232, 64, 87, 0.3);
+  border-radius: var(--radius);
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+}
+.hints-box h4 {
+  color: var(--red);
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+}
+.hints-box ul {
+  list-style: none;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+.hints-box li { margin-bottom: 0.2rem; }
+
+.wordle-search {
+  position: relative;
+  margin-bottom: 2rem;
+}
+
+.wordle-search input {
+  width: 100%;
+  padding: 1rem;
+  background: var(--bg-dark);
+  border: 2px solid var(--bg-border);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  font-size: 1.1rem;
+  outline: none;
+  transition: var(--transition);
+}
+.wordle-search input:focus {
+  border-color: var(--gold);
+}
+
+.autocomplete-results {
+  position: absolute;
+  top: 100%; left: 0; right: 0;
+  background: var(--bg-dark);
+  border: 1px solid var(--gold);
+  border-radius: 0 0 var(--radius) var(--radius);
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 10;
+  box-shadow: var(--shadow-card);
+}
+.autocomplete-item {
+  padding: 0.8rem 1rem;
+  cursor: pointer;
+  border-bottom: 1px solid var(--bg-border);
+  transition: var(--transition);
+}
+.autocomplete-item:hover {
+  background: rgba(245, 200, 66, 0.15);
+}
+
+.wordle-grid-header {
+  display: grid;
+  grid-template-columns: 2fr 1.5fr 1fr 1fr 1fr;
+  gap: 0.5rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+
+.wordle-guess-row {
+  display: grid;
+  grid-template-columns: 2fr 1.5fr 1fr 1fr 1fr;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.guess-cell {
+  background: var(--bg-dark);
+  border: 1px solid var(--bg-border);
+  border-radius: 8px;
+  padding: 0.8rem 0.5rem;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.guess-cell.correct {
+  background: rgba(29, 185, 84, 0.2);
+  border-color: var(--green);
+  color: var(--text-primary);
+}
+.guess-cell.wrong {
+  background: rgba(232, 64, 87, 0.1);
+  border-color: rgba(232, 64, 87, 0.3);
+  color: var(--text-secondary);
+}
+.guess-cell.partial {
+  background: rgba(245, 200, 66, 0.2);
+  border-color: var(--gold);
+  color: var(--text-primary);
+}
+
+.game-over-modal {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 8, 16, 0.95);
+  backdrop-filter: blur(5px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  border-radius: var(--radius-lg);
+  text-align: center;
+  padding: 2rem;
+}
+
+.game-over-modal h3 {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+.revealed-player {
+  background: var(--bg-dark);
+  padding: 1.5rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--gold);
+  margin-bottom: 1.5rem;
+  width: 100%;
+  max-width: 300px;
+}
+
+/* MULTIPLAYER */
+.lobby-actions {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.create-room-box, .join-room-box {
+  flex: 1;
+}
+.join-room-box {
+  display: flex;
+  gap: 0.5rem;
+}
+.player-list {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+}
+.player-list li {
+  padding: 0.8rem;
+  background: var(--bg-dark);
+  border-radius: 8px;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--bg-border);
+}
+
+.timer {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.hangman-display {
+  font-family: monospace;
+  font-size: 2rem;
+  letter-spacing: 0.5rem;
+  text-align: center;
+  margin: 2rem 0;
+  color: var(--text-primary);
+}
+
+.qs-hints {
+  background: var(--bg-dark);
+  padding: 1rem;
+  border-radius: var(--radius);
+  margin-bottom: 1rem;
+  border-left: 4px solid var(--blue);
+}
+.blurred {
+  filter: blur(5px);
+  user-select: none;
+  transition: filter 0.5s ease;
+}
+
+.qs-powerups {
+  background: rgba(155, 89, 182, 0.1);
+  border: 1px solid rgba(155, 89, 182, 0.3);
+  padding: 1rem;
+  border-radius: var(--radius);
+  margin-bottom: 1rem;
+}
+.powerup-btns {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.btn-powerup {
+  flex: 1;
+  padding: 0.5rem;
+  background: var(--bg-card);
+  border: 1px solid var(--purple);
+  color: var(--text-primary);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: var(--transition);
+}
+.btn-powerup:hover {
+  background: var(--purple);
+}
+
+/* DRAFT board header */
+.draft-board-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0.25rem;
+}
+.draft-progress {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--bg-border);
+  border-radius: 100px;
+  padding: 0.3rem 0.9rem;
+}
+
+/* DRAFT XI */
+.pitch-container {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.pitch {
+  width: 100%;
+  aspect-ratio: 2/3;
+  background:
+    linear-gradient(180deg, #1a7a35 0%, #145228 50%, #1a7a35 100%);
+  border: 3px solid rgba(255,255,255,0.8);
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+.pitch::before {
+  content: '';
+  position: absolute;
+  top: 50%; left: 0; right: 0;
+  height: 2px;
+  background: #fff;
+}
+.pitch::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 60px; height: 60px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.pitch-slot {
+  position: absolute;
+  width: 60px; height: 80px;
+  transform: translate(-50%, -50%);
+  background: rgba(0,0,0,0.5);
+  border: 2px dashed rgba(255,255,255,0.5);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: var(--transition);
+  color: #fff;
+}
+.pitch-slot:hover {
+  background: rgba(245, 200, 66, 0.3);
+  border-color: var(--gold);
+}
+.slot-pos { font-size: 0.7rem; font-weight: bold; }
+.slot-plus { font-size: 1.5rem; }
+
+.pitch-slot.filled {
+  background: var(--bg-dark);
+  border: 2px solid var(--gold);
+  padding: 0.2rem;
+}
+.filled-rating { font-family: 'Outfit'; font-weight: bold; color: var(--gold); }
+.filled-name { font-size: 0.6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%; text-align: center; }
+.filled-flag { font-size: 0.8rem; }
+
+.draft-selection {
+  width: 100%;
+  background: rgba(5, 8, 20, 0.97);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  animation: fadeSlideUp 0.3s ease-out;
+  max-height: 75vh;
+  overflow-y: auto;
+}
+
+.draft-options {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 1rem;
+  flex: 1;
+}
+
+.draft-card {
+  min-width: 120px;
+  background: var(--bg-card);
+  border: 1px solid var(--bg-border);
+  border-radius: 8px;
+  padding: 1rem;
+  text-align: center;
+  cursor: pointer;
+  transition: var(--transition);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.draft-card.selected {
+  border-color: var(--gold);
+  background: rgba(245, 200, 66, 0.2);
+  transform: scale(0.95);
+}
+.draft-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--gold);
+}
+.draft-card-name { font-size: 0.8rem; font-weight: bold; margin: 0.5rem 0; }
+.draft-card-rating { font-family: 'Outfit'; font-size: 1.2rem; font-weight: bold; }
+
+/* ── HARDCORE DRAFT UI ──────────────────────────────────── */
+
+/* Condition display */
+.hc-conditions {
+  background: rgba(0,0,0,0.35);
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+.hc-condition-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  margin-bottom: 0.6rem;
+}
+.hc-chips {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.hc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 1rem;
+  border-radius: 100px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  font-family: 'Outfit', sans-serif;
+  letter-spacing: 0.03em;
+  transition: var(--transition);
+}
+.hc-chip-nation {
+  background: rgba(41, 121, 255, 0.18);
+  border: 1.5px solid rgba(41, 121, 255, 0.5);
+  color: #82b1ff;
+}
+.hc-chip-era {
+  background: rgba(170, 0, 255, 0.18);
+  border: 1.5px solid rgba(170, 0, 255, 0.5);
+  color: #ea80fc;
+}
+
+/* Swap buttons */
+.hc-swaps {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+.btn-swap {
+  flex: 1;
+  min-width: 130px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  background: rgba(255,255,255,0.05);
+  border: 1.5px solid var(--bg-border);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.btn-swap:hover:not(:disabled) {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(255, 109, 0, 0.1);
+}
+.btn-swap:disabled,
+.btn-swap.exhausted {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.swap-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #000;
+  font-size: 0.7rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.swap-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #000;
+  font-size: 0.72rem;
+  font-weight: 800;
+  margin-left: 0.2rem;
+}
+
+/* Error message */
+.hc-error {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  background: rgba(213, 0, 0, 0.12);
+  border: 1px solid rgba(213, 0, 0, 0.3);
+  border-radius: 8px;
+  color: #ff5252;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Match result layout */
+.match-vs-row {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 1rem;
+  margin: 0.75rem 0;
+  text-align: center;
+}
+
+/* Tournament board */
+.tournament-board {
+  background: var(--bg-card);
+  backdrop-filter: blur(15px);
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  text-align: center;
+}
+.tournament-board h3 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.4rem;
+  color: var(--gold);
+  margin-bottom: 0.5rem;
+}
+
+/* UTILS */
+.mt-1 { margin-top: 0.25rem; }
+.mt-2 { margin-top: 0.5rem; }
+.mt-3 { margin-top: 1rem; }
+.mt-4 { margin-top: 1.5rem; }
+.mb-2 { margin-bottom: 0.5rem; }
+.p-4 { padding: 1.5rem; }
+.text-center { text-align: center; }
+.text-left { text-align: left; }
+.text-right { text-align: right; }
+.text-muted { color: var(--text-muted); }
+.text-gold { color: var(--gold); }
+.text-green { color: var(--green); }
+.text-red { color: var(--red); }
+.space-between { display: flex; justify-content: space-between; }
+.border { border: 1px solid var(--bg-border); }
+.rounded { border-radius: var(--radius); }
+
+/* --- Tablets (≤ 768px) --- */
+@media (max-width: 768px) {
+  .section-header h2 { font-size: 1.8rem; }
+  .game-board { padding: 1rem 0.75rem; }
+  .wordle-grid-header { font-size: 0.55rem; }
+  .wordle-guess-row { font-size: 0.65rem; }
+  .guess-cell { padding: 0.4rem 0.2rem; font-size: 0.65rem; }
+  .lobby-actions { flex-direction: column; }
+
+  /* Draft XI */
+  .pitch-slot { width: 42px; height: 56px; }
+  .slot-pos { font-size: 0.55rem; }
+  .filled-rating { font-size: 0.75rem; }
+  .filled-flag { font-size: 0.7rem; }
+  .filled-name { font-size: 0.5rem; }
+  .draft-selection { padding: 1rem; overflow-y: auto; }
+  .draft-options { gap: 0.4rem; padding-bottom: 0.5rem; }
+  .draft-card { min-width: 90px; padding: 0.6rem; }
+  .draft-card-name { font-size: 0.7rem; margin: 0.3rem 0; }
+  .draft-card-rating { font-size: 1rem; }
+
+  /* Quien Soy */
+  .hangman-display { font-size: 1.1rem; letter-spacing: 0.2rem; margin: 1rem 0; }
+  .btn-powerup { font-size: 0.7rem; padding: 0.4rem 0.25rem; }
+  .powerup-btns { gap: 0.3rem; }
+  .game-header { flex-direction: column; gap: 0.5rem; text-align: center; }
+}
+
+/* --- Mobile L (≤ 480px) --- */
+@media (max-width: 480px) {
+  /* Navbar: logo pequeño, links en fila scroll */
+  .navbar { padding: 0.5rem 0.75rem; }
+  .logo-text { font-size: 0.95rem; }
+  .nav-btn { font-size: 0.75rem; padding: 0.35rem 0.5rem; }
+
+  /* Modos: 2 columnas */
+  .hero-modes {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding: 0;
+  }
+  .mode-icon { font-size: 1.6rem; margin-bottom: 0.5rem; }
+  .mode-card { padding: 0.9rem 0.6rem; }
+  .mode-card h3 { font-size: 0.85rem; margin-bottom: 0.25rem; }
+  .mode-card p { font-size: 0.72rem; }
+
+  /* Juegos */
+  .section-header h2 { font-size: 1.5rem; }
+  .section-header p { font-size: 0.85rem; }
+  .game-container { max-width: 100%; padding: 0 0.5rem; }
+  .config-card { padding: 1rem; }
+  .game-board { padding: 0.75rem; }
+
+  /* Wordle grid más compacto */
+  .wordle-grid-header, .wordle-guess-row {
+    grid-template-columns: 1.8fr 1.2fr 0.8fr 0.8fr 0.8fr;
+    font-size: 0.5rem;
+  }
+  .guess-cell { padding: 0.35rem 0.15rem; font-size: 0.6rem; }
+
+  /* Draft slots más pequeños */
+  .pitch-slot { width: 36px; height: 48px; }
+  .slot-pos { font-size: 0.48rem; }
+  .draft-card { min-width: 80px; }
+
+  /* ¿Quien Soy? Hangman */
+  .hangman-display { font-size: 0.9rem; letter-spacing: 0.12rem; }
+  .qs-powerups { padding: 0.6rem; }
+  .btn-powerup { font-size: 0.65rem; padding: 0.3rem 0.2rem; }
+  .timer { font-size: 1.2rem; }
+
+  /* Form elements */
+  .btn-primary, .btn-secondary { font-size: 0.9rem; padding: 0.8rem; }
+  .radio-group { gap: 0.4rem; }
+  .form-group { margin-bottom: 1rem; }
+}
+
+/* --- Mobile S (≤ 360px) --- */
+@media (max-width: 360px) {
+  .hero-modes { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .mode-card { padding: 0.7rem 0.4rem; }
+  .mode-card h3 { font-size: 0.78rem; }
+  .pitch-slot { width: 30px; height: 42px; }
+  .hangman-display { font-size: 0.78rem; letter-spacing: 0.08rem; }
+}

@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mundiadle</title>
+  <meta name="description" content="Base de datos completa de todos los jugadores que han participado en el Mundial de Fútbol Masculino desde 1930 hasta 2026. Busca por nombre, país, año y posición." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/games.css" />
+  <!-- Html2Canvas for sharing team cards -->
+  <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+  <!-- Firebase App (the core Firebase SDK) is always required and must be listed first -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <!-- Add Firebase products that you want to use -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+</head>
+<body>
+
+  <!-- NAVEGACIÓN -->
+  <nav class="navbar">
+    <div class="nav-logo">
+      <span class="logo-icon">🏆</span>
+      <span class="logo-text">Mundiadle</span>
+    </div>
+    <div class="nav-links">
+      <button class="nav-btn active" data-target="home">Inicio</button>
+      <button class="nav-btn" data-target="database">Base de Datos</button>
+      <button class="nav-btn" data-target="wordle">Wordle</button>
+      <button class="nav-btn" data-target="quiensoy">¿Quién Soy?</button>
+      <button class="nav-btn" data-target="armatuxi">Arma tu XI</button>
+    </div>
+  </nav>
+
+  <!-- VISTA: INICIO (HERO) -->
+  <section id="view-home" class="view-section active">
+    <header class="hero">
+      <div class="hero-bg">
+        <div class="hero-orb orb-1"></div>
+        <div class="hero-orb orb-2"></div>
+        <div class="hero-orb orb-3"></div>
+        <div class="field-lines">
+          <div class="field-line"></div>
+          <div class="field-line"></div>
+          <div class="field-line"></div>
+          <div class="field-line"></div>
+          <div class="field-circle"></div>
+        </div>
+      </div>
+      <div class="hero-content">
+        <div class="badge">⚽ EDICIÓN HISTÓRICA COMPLETA</div>
+        <h1 class="hero-title">
+          <span class="title-mundial">MUNDIADLE</span>
+        </h1>
+        <p class="hero-sub">Explora la historia, adivina jugadores y arma tu equipo de ensueño</p>
+        <div class="hero-years">
+          <span class="year-tag">1930</span>
+          <span class="year-sep">→</span>
+          <span class="year-tag">2026</span>
+        </div>
+        
+        <div class="hero-modes">
+          <div class="mode-card" onclick="document.querySelector('[data-target=\'database\']').click()">
+            <div class="mode-icon">🗄️</div>
+            <h3>Base de Datos</h3>
+            <p>Busca entre todos los jugadores de la historia de los mundiales.</p>
+          </div>
+          <div class="mode-card" onclick="document.querySelector('[data-target=\'wordle\']').click()">
+            <div class="mode-icon">🟩</div>
+            <h3>Wordle</h3>
+            <p>Adivina el jugador oculto con pistas. Normal y Hardcore.</p>
+          </div>
+          <div class="mode-card" onclick="document.querySelector('[data-target=\'quiensoy\']').click()">
+            <div class="mode-icon">❓</div>
+            <h3>¿Quién Soy?</h3>
+            <p>Multijugador online. Adivina el jugador antes que tus amigos.</p>
+          </div>
+          <div class="mode-card" onclick="document.querySelector('[data-target=\'armatuxi\']').click()">
+            <div class="mode-icon">📋</div>
+            <h3>Arma tu XI</h3>
+            <p>Crea tu equipo ideal por épocas y compite.</p>
+          </div>
+        </div>
+      </div>
+    </header>
+  </section>
+
+  <!-- VISTA: BASE DE DATOS -->
+  <section id="view-database" class="view-section hidden">
+    <main class="main-container">
+      <div class="section-header">
+        <h2>Base de Datos</h2>
+        <p>Busca, filtra y explora miles de registros históricos.</p>
+      </div>
+
+      <!-- SEARCH & FILTERS -->
+      <section class="controls-section">
+        <div class="search-wrapper">
+          <div class="search-icon">🔍</div>
+          <input type="text" id="searchInput" class="search-input" placeholder="Buscar jugador, país, año..." autocomplete="off" />
+          <button class="search-clear" id="searchClear" title="Limpiar búsqueda">✕</button>
+        </div>
+
+        <div class="filters-row">
+          <div class="filter-group">
+            <label class="filter-label">AÑO MUNDIAL</label>
+            <select id="filterYear" class="filter-select">
+              <option value="">Todos los años</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">PAÍS</label>
+            <select id="filterCountry" class="filter-select">
+              <option value="">Todos los países</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">POSICIÓN</label>
+            <select id="filterRole" class="filter-select">
+              <option value="">Todas</option>
+              <option value="POR">Portero</option>
+              <option value="DFC">Defensa Central</option>
+              <option value="LD">Lateral Derecho</option>
+              <option value="LI">Lateral Izquierdo</option>
+              <option value="MCD">Pivote / MCD</option>
+              <option value="MC">Mediocentro</option>
+              <option value="MCO">Mediapunta</option>
+              <option value="ED">Extremo Derecho</option>
+              <option value="EI">Extremo Izquierdo</option>
+              <option value="SD">Segundo Delantero</option>
+              <option value="DC">Delantero Centro</option>
+            </select>
+          </div>
+          <button class="btn-reset" id="btnReset">↺ Limpiar filtros</button>
+        </div>
+
+        <div class="results-bar">
+          <span class="results-count" id="resultsCount">Cargando datos...</span>
+        </div>
+      </section>
+
+      <!-- TABLE VIEW -->
+      <section class="table-section" id="tableSection">
+        <div class="table-wrapper">
+          <table class="players-table" id="playersTable">
+            <thead>
+              <tr>
+                <th class="th-name">Jugador</th>
+                <th class="th-country">País</th>
+                <th class="th-pos">Posición</th>
+                <th class="th-debut">Debut</th>
+                <th class="th-champ">Mundiales (Ganados)</th>
+                <th class="th-detail">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <!-- Renderizado por JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+      
+      <div class="pagination" id="pagination"></div>
+    </main>
+  </section>
+
+  <!-- VISTA: WORDLE -->
+  <section id="view-wordle" class="view-section hidden">
+    <main class="main-container game-container">
+      <div class="section-header">
+        <h2>Mundial Wordle</h2>
+        <p>Adivina el jugador oculto. Tienes 5 intentos.</p>
+      </div>
+      
+      <div class="game-setup" id="wordleSetup">
+        <div class="config-card">
+          <h3>Configuración de Partida</h3>
+          <div class="form-group">
+            <label>Tipo de Partida:</label>
+            <div class="radio-group">
+              <label><input type="radio" name="wordleType" value="daily" checked> Reto Diario (Mismo jugador para todos hoy)</label>
+              <label><input type="radio" name="wordleType" value="random"> Práctica Ilimitada (Jugador aleatorio)</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Dificultad:</label>
+            <div class="radio-group">
+              <label><input type="radio" name="wordleDiff" value="normal" checked> Normal (Jugadores conocidos/Campeones)</label>
+              <label><input type="radio" name="wordleDiff" value="hardcore"> Hardcore (Cualquier jugador de la base de datos)</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Época:</label>
+            <select id="wordleDecade" class="filter-select">
+              <option value="all">Todas las épocas (1930 - 2026)</option>
+              <option value="2000">Era Moderna (2002 - 2026)</option>
+              <option value="1980">Finales S.XX (1982 - 1998)</option>
+              <option value="classic">Clásica (1930 - 1978)</option>
+            </select>
+          </div>
+          <button class="btn-primary" id="btnStartWordle">Iniciar Juego</button>
+        </div>
+      </div>
+
+      <div class="game-board hidden" id="wordleBoard">
+        <div class="game-header">
+          <div class="game-info">
+            <span class="badge diff-badge" id="wordleDiffBadge">NORMAL</span>
+            <span class="lives-count">Intentos: <span id="wordleAttempts">5</span>/5</span>
+          </div>
+          <button class="btn-icon" id="btnNewWordle" title="Nuevo Jugador aleatorio">🔄</button>
+        </div>
+
+        <!-- En Hardcore se muestran 3 pistas iniciales -->
+        <div class="hints-box hidden" id="wordleHintsBox">
+          <h4>Pistas Iniciales (Hardcore)</h4>
+          <ul id="wordleHintsList"></ul>
+        </div>
+
+        <div class="wordle-search">
+          <input type="text" id="wordleGuessInput" placeholder="Busca un jugador..." autocomplete="off">
+          <div class="autocomplete-results" id="wordleAutocomplete"></div>
+        </div>
+
+        <div class="wordle-grid-header">
+          <div>Jugador</div>
+          <div>País</div>
+          <div>Posición</div>
+          <div>Debut</div>
+          <div>Ganados</div>
+        </div>
+        <div class="wordle-guesses" id="wordleGuessesContainer">
+          <!-- Aquí van los intentos -->
+        </div>
+
+        <div class="game-over-modal hidden" id="wordleGameOver">
+          <h3 id="wordleResultTitle">¡Has Ganado!</h3>
+          <div class="revealed-player" id="wordleRevealedPlayer"></div>
+          <button class="btn-primary mt-4" id="btnPlayAgainWordle">Jugar de Nuevo</button>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- VISTA: QUIÉN SOY (ONLINE) -->
+  <section id="view-quiensoy" class="view-section hidden">
+    <main class="main-container game-container">
+      <div class="section-header">
+        <h2>¿Quién Soy? - Multijugador Online</h2>
+        <p>Crea una sala, invita a tus amigos y compite por adivinar jugadores.</p>
+      </div>
+
+      <div id="qsLobby" class="multiplayer-lobby">
+        <div class="config-card">
+          <h3>Unirse o Crear Sala</h3>
+          <div class="form-group">
+            <label>Tu Nombre:</label>
+            <input type="text" id="qsPlayerName" class="search-input" placeholder="Ej: MessiFan99">
+          </div>
+          <div class="lobby-actions">
+            <div class="create-room-box">
+              <button class="btn-primary mb-2" id="btnPlayLocal">🕹️ Jugar Local (1 Jugador)</button>
+              <button class="btn-secondary" id="btnCreateRoom">🌐 Crear Nueva Sala</button>
+            </div>
+            <div class="join-room-box mt-3">
+              <input type="text" id="qsRoomCode" class="search-input" placeholder="Código de Sala">
+              <button class="btn-secondary" id="btnJoinRoom">Unirse</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="qsWaitingRoom" class="waiting-room hidden">
+        <div class="config-card text-center">
+          <h3>Sala: <span id="displayRoomCode" class="text-gold">----</span></h3>
+          <p>Jugadores conectados (<span id="playerCount">1</span>/6):</p>
+          <ul class="player-list" id="qsPlayerList">
+            <!-- Lista de jugadores -->
+          </ul>
+          
+          <div class="host-controls hidden" id="qsHostControls">
+            <h4>Configuración (Solo Host)</h4>
+            <div class="form-group text-left mt-2">
+              <label>Dificultad:</label>
+              <select id="qsDiff" class="filter-select">
+                <option value="normal">Normal</option>
+                <option value="hardcore">Hardcore</option>
+              </select>
+            </div>
+             <div class="form-group text-left mt-2">
+              <label>Modo de Elección:</label>
+              <select id="qsPickerMode" class="filter-select">
+                <option value="daily">Reto Diario (Mismo para todos hoy)</option>
+                <option value="machine">La Máquina elige (Aleatorio)</option>
+              </select>
+            </div>
+            <button class="btn-primary mt-4" id="btnStartMultiplayer">Comenzar Partida</button>
+          </div>
+          <div id="qsWaitingMsg" class="mt-4 text-muted">Esperando a que el host inicie la partida...</div>
+        </div>
+      </div>
+
+      <div id="qsGame" class="game-board hidden">
+        <!-- Interfaz de juego activo -->
+        <div class="game-header space-between">
+          <div>Ronda <span id="qsRoundNum">1</span>/6</div>
+          <div class="timer" id="qsTimer">60s</div>
+        </div>
+
+        <div class="hangman-display" id="qsHangmanName">
+          _ _ _ _ _   _ _ _ _
+        </div>
+        
+        <div class="qs-hints">
+          <p>Pista 1: <span id="qsHint1">Esperando pista...</span></p>
+          <p>Pista 2: <span id="qsHint2" class="blurred">Se revelará pronto</span></p>
+        </div>
+
+        <div class="qs-powerups">
+          <h4>Poderes (Usos restantes: <span id="qsPowerupsLeft">3</span>)</h4>
+          <div class="powerup-btns">
+            <button class="btn-powerup" data-power="hint" title="Pista Extra">💡 Pista</button>
+            <button class="btn-powerup" data-power="fog" title="Niebla al rival (20s)">☁️ Niebla</button>
+            <button class="btn-powerup" data-power="minus" title="Quitar 1 intento al rival">💔 Restar Intento</button>
+          </div>
+        </div>
+
+        <div class="wordle-search mt-4">
+          <input type="text" id="qsGuessInput" placeholder="Adivina el jugador..." autocomplete="off">
+          <div class="autocomplete-results" id="qsAutocomplete"></div>
+        </div>
+        <p class="text-right mt-1 text-muted">Intentos: <span id="qsMyAttempts">5</span>/5</p>
+        
+        <div class="leaderboard mt-4">
+          <h4>Clasificación</h4>
+          <ul id="qsLeaderboard"></ul>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- VISTA: ARMA TU XI -->
+  <section id="view-armatuxi" class="view-section hidden">
+    <main class="main-container game-container">
+      <div class="section-header">
+        <h2>Arma tu XI Histórico</h2>
+        <p>Crea tu alineación ideal y enfréntate a selecciones históricas.</p>
+      </div>
+
+      <!-- ═══ FASE 0: MENÚ DE MODO ═══ -->
+      <div id="draftPhaseMode" class="draft-phase">
+        <div class="hero-modes" style="margin-top:0;">
+          <div class="mode-card" id="btnModeSolo">
+            <div class="mode-icon">🧑</div>
+            <h3>SOLO</h3>
+            <p>Juega tu draft contra históricos</p>
+          </div>
+          <div class="mode-card" id="btnModeCPU">
+            <div class="mode-icon">🤖</div>
+            <h3>VS CPU</h3>
+            <p>La CPU arma su propio XI</p>
+          </div>
+          <div class="mode-card" id="btnModeOnline">
+            <div class="mode-icon">🌐</div>
+            <h3>ONLINE</h3>
+            <p>Salas con amigos</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ FASE 1: CONFIGURACIÓN ═══ -->
+      <div id="draftPhaseSetup" class="draft-phase hidden">
+        <div class="config-card">
+          <button class="btn-icon" style="float:left; font-size:1.2rem; margin-right:1rem;" id="btnSetupBack">←</button>
+          <h2 class="mb-2" id="setupModeTitle">Configura tu Equipo</h2>
+          
+          <div class="form-group mt-3">
+            <label>Dificultad del Draft:</label>
+            <div class="radio-group" id="draftDiffConfig">
+              <label><input type="radio" name="draftDiff" value="normal" checked> 🎲 Normal (Dado Aleatorio)</label>
+              <label><input type="radio" name="draftDiff" value="hardcore"> 🔥 Hardcore (Adivinar Jugador por Condición)</label>
+            </div>
+          </div>
+
+          <div class="form-group mt-3">
+            <label for="draftFormation">Elige Formación:</label>
+            <select id="draftFormation" class="filter-select mt-1">
+              <option value="4-3-3">4-3-3</option>
+              <option value="4-4-2">4-4-2</option>
+              <option value="3-5-2">3-5-2</option>
+            </select>
+          </div>
+
+          <!-- Solo/CPU: botón directo -->
+          <button class="btn-primary mt-4" id="btnSetupStart">⚽ Iniciar Draft</button>
+
+          <!-- Online: sala -->
+          <div id="setupOnlinePanel" class="hidden mt-4 pt-3" style="border-top:1px solid rgba(255,255,255,0.1)">
+            <h3 class="mb-2 text-gold text-center">Salas Online</h3>
+            <div class="space-between" style="gap:1rem;">
+              <button class="btn-primary" style="flex:1" id="btnCreateRoom">🔑 Crear Sala</button>
+              <div style="flex:1; display:flex; gap:0.5rem;">
+                <input type="text" id="roomCodeInput" class="filter-select" placeholder="CÓDIGO" maxlength="4" style="text-transform:uppercase; text-align:center;">
+                <button class="btn-secondary" id="btnJoinRoom">Entrar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ FASE 2: SALA DE ESPERA (Online) ═══ -->
+      <div id="draftPhaseLobby" class="draft-phase hidden">
+        <div class="config-card text-center">
+          <button class="btn-icon" style="position:absolute; left:1rem; top:1rem; font-size:1.2rem;" id="btnLobbyBack">←</button>
+          <h2 class="text-gold">SALA DE ESPERA</h2>
+          <div class="mt-3">
+            <p>CÓDIGO DE SALA</p>
+            <h1 style="letter-spacing: 0.5rem; font-family:monospace; margin: 1rem 0;" id="lobbyRoomCode">----</h1>
+          </div>
+          <div id="lobbyPlayersList" class="mt-3" style="background:rgba(0,0,0,0.5); padding:1rem; border-radius:8px;">
+            <p>Esperando jugadores...</p>
+          </div>
+          <button class="btn-primary mt-4 hidden" id="btnLobbyStart">⚡ Comenzar Draft</button>
+          <p class="text-muted mt-2" id="lobbyStatus">Esperando al anfitrión...</p>
+        </div>
+      </div>
+
+      <!-- ═══ FASE 3: DRAFT ═══ -->
+      <div id="draftPhaseDraft" class="draft-phase hidden">
+        <div class="pitch-container">
+          
+          <!-- Header del tablero -->
+          <div class="draft-board-header">
+            <span class="draft-progress" id="draftProgressChip">0 / 11 jugadores</span>
+            <span class="text-gold" style="font-weight:bold; font-size:0.9rem;" id="draftModeChip">SOLO</span>
+            <button class="btn-icon" title="Volver al inicio" id="btnDraftReset" style="font-size:1.2rem">↩</button>
+          </div>
+
+          <!-- Marcador (antes brutalist, ahora glassmorphism adaptado) -->
+          <div class="config-card" style="padding:0.5rem 1rem; margin-bottom:0; display:flex; justify-content:space-between; align-items:center;">
+            <div class="text-center">
+              <div class="text-muted" style="font-size:0.7rem;">ATQ</div>
+              <div class="text-gold" style="font-weight:bold;" id="atkNum">--</div>
+            </div>
+            <div class="text-center" style="border-left:1px solid rgba(255,255,255,0.2); border-right:1px solid rgba(255,255,255,0.2); padding:0 1rem;">
+              <div class="text-muted" style="font-size:0.7rem;">MEDIA</div>
+              <div style="font-size:1.8rem; font-weight:900;" id="ovrNum">--</div>
+            </div>
+            <div class="text-center">
+              <div class="text-muted" style="font-size:0.7rem;">DEF</div>
+              <div class="text-gold" style="font-weight:bold;" id="defNum">--</div>
+            </div>
+          </div>
+
+          <!-- PITCH ORIGINAL -->
+          <div class="pitch">
+            <!-- Slots SVG generados por JS encima del div de background original -->
+            <svg id="draftPitchSVG" style="position:absolute; top:0; left:0; width:100%; height:100%; z-index:10;" viewBox="0 0 300 420" xmlns="http://www.w3.org/2000/svg">
+               <!-- Los rectángulos brutalistas se han ido, sólo usaremos JS para inyectar slots con clases css para hover -->
+               <g id="pitchSlotsGroup"></g>
+            </svg>
+          </div>
+
+          <!-- PANEL DE SELECCIÓN (DADO O HARDCORE) -->
+          <div class="draft-selection" id="draftSelectionPanel">
+            
+            <!-- CPU thinking -->
+            <p class="text-red text-center hidden" id="cpuThinking" style="font-weight:bold;">CPU Pensando...</p>
+            
+            <!-- ── MODO NORMAL (DADO) ── -->
+            <div id="draftNormalUI">
+              <button class="btn-primary" id="btnRollDice" style="width:100%; margin-bottom:1rem;">🎲 Tirar Dado</button>
+              <h3 id="draftTeamName" class="text-center text-gold mb-2">—</h3>
+              <div class="draft-options" id="draftCardsList">
+                <p class="text-center text-muted" style="width:100%;">Tira el dado para ver jugadores</p>
+              </div>
+            </div>
+
+            <!-- ── MODO HARDCORE ── -->
+            <div id="draftHardcoreUI" class="hidden">
+              <div class="hc-conditions">
+                <div class="hc-condition-label">Condiciones del slot:</div>
+                <div class="hc-chips">
+                  <div class="hc-chip hc-chip-nation" id="hcNationChip">🌍 ?</div>
+                  <div class="hc-chip hc-chip-era"    id="hcEraChip">📅 ?</div>
+                </div>
+              </div>
+              <div class="hc-swaps">
+                <button class="btn-swap" id="btnSwapNation">🔄 País <span class="swap-count">3</span></button>
+                <button class="btn-swap" id="btnSwapEra">🔄 Era <span class="swap-count">3</span></button>
+              </div>
+              <div class="wordle-search mt-3">
+                <input type="text" id="draftGuessInput" class="filter-select" placeholder="Escribe el jugador..." autocomplete="off">
+                <div class="autocomplete-results" id="draftAutocomplete"></div>
+              </div>
+              <p id="draftError" class="hc-error hidden">❌ Ese jugador no cumple.</p>
+            </div>
+            
+            <button class="btn-primary mt-3 hidden" id="btnLaunchCampaign" style="width:100%;">⚡ INICIAR CAMPAÑA →</button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ═══ FASE 4: CAMPAÑA ═══ -->
+      <div id="draftPhaseCampaign" class="draft-phase hidden">
+        <div class="tournament-board mt-4">
+          <h3>⚔️ Fase de Grupos</h3>
+          <p class="text-muted">Tu Media: <span id="campaignOVR" class="text-gold font-bold">--</span> | Record: <span id="campaignRecord">0V 0E 0D</span></p>
+          
+          <div id="draftMatchesList" class="mt-4 text-left"></div>
+
+          <div class="space-between mt-4">
+            <button class="btn-primary" id="btnNextMatch" style="flex:2; margin-right:0.5rem;">▶ Siguiente Partido</button>
+            <button class="btn-secondary" id="btnAutoPlay" style="flex:1;">Auto ▶</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ FASE 5: RESULTADOS ═══ -->
+      <div id="draftPhaseResults" class="draft-phase hidden">
+        <div class="tournament-board mt-4">
+          <h3 class="mb-3">Fin de la Campaña</h3>
+          
+          <div class="space-between mb-4">
+            <div><p class="text-muted" style="font-size:0.7rem;">VICTORIAS</p><h2 id="resWins">0</h2></div>
+            <div><p class="text-muted" style="font-size:0.7rem;">GOLES FAVOR</p><h2 id="resGF">0</h2></div>
+            <div><p class="text-muted" style="font-size:0.7rem;">GOLES CONTRA</p><h2 id="resGA">0</h2></div>
+          </div>
+
+          <!-- Carta de Exportación Retro adaptada a Glassmorphism -->
+          <div id="teamCard" style="background:var(--bg-dark); border:2px solid var(--gold); border-radius:12px; padding:1.5rem; text-align:left; position:relative;">
+            <!-- Renderizado por JS -->
+          </div>
+
+          <div class="space-between mt-4" style="gap:1rem;">
+            <button class="btn-primary" id="btnShareCard" style="flex:1;">📸 Compartir</button>
+            <button class="btn-secondary" id="btnPlayAgain" style="flex:1;">↺ Jugar de nuevo</button>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </section>
+
+
+
+  <!-- PLAYER MODAL (Global) -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="playerModal">
+      <button class="modal-close" id="modalClose">✕</button>
+      <div class="modal-header">
+        <div class="modal-avatar" id="modalAvatar"></div>
+        <div class="modal-title-wrap">
+          <h2 class="modal-name" id="modalName"></h2>
+          <div class="modal-meta" id="modalMeta"></div>
+        </div>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- FIREBASE CONFIG (Real) -->
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAliJ404zBKPLPvl17G6JbuJaDKiONXhAU",
+      authDomain: "mundial2-game.firebaseapp.com",
+      databaseURL: "https://mundial2-game-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "mundial2-game",
+      storageBucket: "mundial2-game.firebasestorage.app",
+      messagingSenderId: "912968758767",
+      appId: "1:912968758767:web:fb72fd19c1a2487c08721a",
+      measurementId: "G-BZLN4XVEM7"
+    };
+    try {
+        firebase.initializeApp(firebaseConfig);
+        window.db = firebase.database();
+    } catch(e) {
+        console.error("Error al inicializar Firebase:", e);
+    }
+  </script>
+
+  <script src="data/players.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/database.js"></script>
+  <script src="js/wordle.js"></script>
+  <script src="js/multiplayer.js"></script>
+  <script src="js/draft.js"></script>
+</body>
+</html>
