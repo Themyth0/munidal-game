@@ -227,5 +227,24 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
 
         gameOverModal.classList.remove('hidden');
+        
+        // Save stats
+        let stats = JSON.parse(localStorage.getItem('mundiadle_stats') || '{"played":0,"wins":0,"streak":0}');
+        stats.played++;
+        if (win) {
+            stats.wins++;
+            stats.streak++;
+        } else {
+            stats.streak = 0;
+        }
+        localStorage.setItem('mundiadle_stats', JSON.stringify(stats));
     }
+
+    window.showStatsModal = function() {
+        let stats = JSON.parse(localStorage.getItem('mundiadle_stats') || '{"played":0,"wins":0,"streak":0}');
+        document.getElementById('statPlayed').textContent = stats.played;
+        document.getElementById('statWins').textContent = stats.wins;
+        document.getElementById('statStreak').textContent = stats.streak;
+        document.getElementById('statsModalOverlay').classList.add('open');
+    };
 });

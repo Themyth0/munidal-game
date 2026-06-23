@@ -129,7 +129,7 @@
     // Filtrar equipos con al menos 11 jugadores
     historicalTeams = Object.keys(teamsMap)
       .map(k => ({ id: k, ...teamsMap[k] }))
-      .filter(t => t.players.length >= 11);
+      .filter(t => t.players.length >= 5);
   }
 
   // ── FLUJO Y FASES ───────────────────────────────────────────────
@@ -345,6 +345,12 @@
          return;
       }
       
+      const isAlreadySelected = Object.values(S.draft.filled).some(f => f.player.id === p.id);
+      if (isAlreadySelected) {
+         alert("¡Ya has seleccionado a este jugador en tu XI!");
+         return;
+      }
+      
       // Limpiar tirada después de 1 selección
       S.draft.cards = [];
       S.draft.selectedCard = null;
@@ -361,6 +367,12 @@
       const slotPos = S.draft.slots[slotIndex].pos;
       if (!isPositionCompatible(p.posicion, slotPos)) {
          alert(`Posición incompatible: ${p.posicion} no encaja en ${slotPos}`);
+         return;
+      }
+      
+      const isAlreadySelectedHardcore = Object.values(S.draft.filled).some(f => f.player.id === p.id);
+      if (isAlreadySelectedHardcore) {
+         alert("¡Ya has seleccionado a este jugador en tu XI!");
          return;
       }
       S.draft.selectedHardcorePlayer = null;
@@ -569,8 +581,66 @@
     if (S.campaign.currentMatch >= S.campaign.matches.length) {
       document.getElementById('btnNextMatch').disabled = true;
       document.getElementById('btnAutoPlay').disabled = true;
+    }
+  }
+
+  function evaluateCampaignProgress() {
+    if (S.campaign.currentMatch === 3) {
+      const pts = S.campaign.record.w * 3 + S.campaign.record.d;
+      if (pts >= 4) {
+         alert("¡Has clasificado a Octavos de Final!");
+         addKnockoutMatch('Octavos');
+      } else {
+         alert("Eliminado en Fase de Grupos... (Mínimo 4 puntos)");
+         setTimeout(() => showResults(), 1000);
+      }
+    } else if (S.campaign.currentMatch === 4) {
+      if (S.campaign.matches[3].scoreH > S.campaign.matches[3].scoreA) {
+         alert("¡Has clasificado a Cuartos de Final!");
+         addKnockoutMatch('Cuartos');
+      } else {
+         alert("Eliminado en Octavos de Final...");
+         setTimeout(() => showResults(), 1000);
+      }
+    } else if (S.campaign.currentMatch === 5) {
+      if (S.campaign.matches[4].scoreH > S.campaign.matches[4].scoreA) {
+         alert("¡Has clasificado a Semifinales!");
+         addKnockoutMatch('Semis');
+      } else {
+         alert("Eliminado en Cuartos de Final...");
+         setTimeout(() => showResults(), 1000);
+      }
+    } else if (S.campaign.currentMatch === 6) {
+      if (S.campaign.matches[5].scoreH > S.campaign.matches[5].scoreA) {
+         alert("¡Has clasificado a la GRAN FINAL!");
+         addKnockoutMatch('Final');
+      } else {
+         alert("Eliminado en Semifinales...");
+         setTimeout(() => showResults(), 1000);
+      }
+    } else if (S.campaign.currentMatch === 7) {
+      if (S.campaign.matches[6].scoreH > S.campaign.matches[6].scoreA) {
+         alert("¡🏆 CAMPEÓN DEL MUNDO 🏆!");
+      } else {
+         alert("Perdiste la Final...");
+      }
       setTimeout(() => showResults(), 1000);
     }
+  }
+
+  function addKnockoutMatch(stageName) {
+      const opp = historicalTeams[Math.floor(Math.random() * historicalTeams.length)];
+      S.campaign.matches.push({
+        home: 'TU EQUIPO',
+        away: opp.id + ' (' + stageName + ')',
+        played: false,
+        scoreH: 0, scoreA: 0,
+        scorersH: [], scorersA: [],
+        isKnockout: true
+      });
+      renderCampaign();
+      document.getElementById('btnNextMatch').disabled = false;
+      document.getElementById('btnAutoPlay').disabled = false;
   }
 
   function playNextMatch() {
@@ -599,6 +669,20 @@
       m.scorersA.push(`${min}' Rival`);
     }
 
+    // Resolucion de empates en eliminatorias
+    if (m.isKnockout && m.scoreH === m.scoreA) {
+       const penH = Math.floor(Math.random() * 5) + 3; // 3 to 7
+       let penA = Math.floor(Math.random() * 5) + 3;
+       if (penH === penA) penA = penH > 3 ? penH - 1 : penH + 1; // desempate
+       m.scorersH.push(`(Pen: ${penH})`);
+       m.scorersA.push(`(Pen: ${penA})`);
+       if (penH > penA) {
+          m.scoreH++; // para que cuente como victoria
+       } else {
+          m.scoreA++;
+       }
+    }
+
     m.played = true;
     
     const r = S.campaign.record;
@@ -610,6 +694,10 @@
 
     S.campaign.currentMatch++;
     renderCampaign();
+
+    if (S.campaign.currentMatch === S.campaign.matches.length) {
+       setTimeout(() => evaluateCampaignProgress(), 500);
+    }
   }
 
   function autoPlayCampaign() {

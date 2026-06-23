@@ -21,11 +21,20 @@
 
   <!-- NAVEGACIÓN -->
   <nav class="navbar">
-    <div class="nav-logo">
-      <span class="logo-icon">🏆</span>
-      <span class="logo-text">Mundiadle</span>
+    <div class="nav-left">
+      <button class="nav-btn-icon active" data-target="home" title="Inicio">🏠</button>
     </div>
-    <div class="nav-links">
+    <div class="nav-center nav-logo">
+      <span class="logo-text">
+        <span class="logo-m">M</span><span class="logo-u">U</span><span class="logo-n">N</span><span class="logo-d1">D</span><span class="logo-i">I</span><span class="logo-a">A</span><span class="logo-l1">L</span><span class="logo-d2">D</span><span class="logo-l2">L</span><span class="logo-e">E</span>
+      </span>
+    </div>
+    <div class="nav-right">
+      <button class="nav-btn-icon" title="Ayuda" onclick="document.getElementById('helpModalOverlay').classList.add('open')">❓</button>
+      <button class="nav-btn-icon" title="Estadísticas" onclick="window.showStatsModal()">📊</button>
+    </div>
+    <div class="nav-links hidden">
+      <!-- Hidden links for JS data-target compatibility -->
       <button class="nav-btn active" data-target="home">Inicio</button>
       <button class="nav-btn" data-target="database">Base de Datos</button>
       <button class="nav-btn" data-target="wordle">Wordle</button>
@@ -61,26 +70,46 @@
           <span class="year-tag">2026</span>
         </div>
         
-        <div class="hero-modes">
-          <div class="mode-card" onclick="document.querySelector('[data-target=\'database\']').click()">
-            <div class="mode-icon">🗄️</div>
-            <h3>Base de Datos</h3>
-            <p>Busca entre todos los jugadores de la historia de los mundiales.</p>
-          </div>
+        <div class="hero-modes cards-grid">
           <div class="mode-card" onclick="document.querySelector('[data-target=\'wordle\']').click()">
-            <div class="mode-icon">🟩</div>
-            <h3>Wordle</h3>
-            <p>Adivina el jugador oculto con pistas. Normal y Hardcore.</p>
+            <div class="card-tag tag-green">CLÁSICO</div>
+            <div class="mode-icon"><img src="https://em-content.zobj.net/source/apple/354/soccer-ball_26bd.png" alt="ball" style="width: 48px" /></div>
+            <h3>Mundialdle</h3>
+            <p>Adivina al jugador misterioso en 5 intentos usando pistas de país, posición y año.</p>
+            <div class="card-badges">
+              <span class="badge-pill badge-gold">⭐ Clásico</span>
+              <span class="badge-pill badge-hardcore">💀 Hardcore</span>
+            </div>
           </div>
           <div class="mode-card" onclick="document.querySelector('[data-target=\'quiensoy\']').click()">
-            <div class="mode-icon">❓</div>
-            <h3>¿Quién Soy?</h3>
-            <p>Multijugador online. Adivina el jugador antes que tus amigos.</p>
+            <div class="card-tag tag-gold">NUEVO</div>
+            <div class="mode-icon"><img src="https://em-content.zobj.net/source/apple/354/input-latin-letters_1f524.png" alt="abc" style="width: 48px" /></div>
+            <h3>¿Quién soy?</h3>
+            <p>Ahorcado mundialista: adivina el nombre letra a letra con pistas progresivas y temporizador.</p>
+            <div class="card-badges">
+              <span class="badge-pill badge-gold">⭐ Clásico</span>
+              <span class="badge-pill badge-hardcore">💀 Hardcore</span>
+            </div>
+          </div>
+          <div class="mode-card" onclick="document.querySelector('[data-target=\'quiensoy\']').click()">
+            <div class="card-tag tag-purple">MULTIJUGADOR</div>
+            <div class="mode-icon"><img src="https://em-content.zobj.net/source/apple/354/video-game_1f3ae.png" alt="gamepad" style="width: 48px" /></div>
+            <h3>Modo Online</h3>
+            <p>Hasta 6 jugadores en local. Cada uno elige un jugador secreto y los demás adivinan con pistas.</p>
+            <div class="card-badges">
+              <span class="badge-pill badge-purple">👥 2-6 jugadores</span>
+              <span class="badge-pill badge-orange">🏠 Local</span>
+            </div>
           </div>
           <div class="mode-card" onclick="document.querySelector('[data-target=\'armatuxi\']').click()">
-            <div class="mode-icon">📋</div>
+            <div class="card-tag tag-blue">CONSTRUCTOR</div>
+            <div class="mode-icon"><img src="https://em-content.zobj.net/source/apple/354/clipboard_1f4cb.png" alt="clipboard" style="width: 48px" /></div>
             <h3>Arma tu XI</h3>
-            <p>Crea tu equipo ideal por épocas y compite.</p>
+            <p>Elige formación, busca jugadores y construye tu selección mundialista ideal. Guarda y comparte.</p>
+            <div class="card-badges">
+              <span class="badge-pill badge-dark">7 formaciones</span>
+              <span class="badge-pill badge-dark">💾 Guardar</span>
+            </div>
           </div>
         </div>
       </div>
@@ -220,7 +249,8 @@
         </div>
 
         <div class="wordle-search">
-          <input type="text" id="wordleGuessInput" placeholder="Busca un jugador..." autocomplete="off">
+          <span class="search-icon-wordle">🔍</span>
+          <input type="text" id="wordleGuessInput" placeholder="Escribe el nombre de un jugador..." autocomplete="off">
           <div class="autocomplete-results" id="wordleAutocomplete"></div>
         </div>
 
@@ -559,6 +589,48 @@
         </div>
       </div>
       <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- HELP MODAL -->
+  <div class="modal-overlay" id="helpModalOverlay">
+    <div class="modal">
+      <button class="modal-close" onclick="document.getElementById('helpModalOverlay').classList.remove('open')">✕</button>
+      <div class="modal-header" style="margin-bottom: 0;">
+        <h2 class="modal-name">Cómo Jugar a Mundiadle</h2>
+      </div>
+      <div class="modal-body" style="display: block; font-size: 0.9rem; line-height: 1.6; color: var(--text-secondary);">
+        <p style="margin-bottom: 0.8rem;"><strong style="color: var(--gold);">🟩 Mundialdle (Wordle):</strong> Adivina el jugador misterioso. Tienes 5 intentos. Recibirás pistas sobre el país, año de debut, posición y cantidad de mundiales ganados.</p>
+        <p style="margin-bottom: 0.8rem;"><strong style="color: var(--gold);">❓ ¿Quién soy?:</strong> Ahorcado mundialista. Adivina el nombre letra a letra antes de que se acabe el tiempo.</p>
+        <p style="margin-bottom: 0.8rem;"><strong style="color: var(--gold);">📋 Arma tu XI:</strong> Forma tu equipo ideal. Tira el dado o usa el buscador en modo Hardcore. Simula una campaña contra selecciones históricas.</p>
+        <p><strong style="color: var(--gold);">🌐 Multijugador:</strong> Crea una sala con tus amigos y compite para ver quién adivina antes a los jugadores secretos.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS MODAL -->
+  <div class="modal-overlay" id="statsModalOverlay">
+    <div class="modal">
+      <button class="modal-close" onclick="document.getElementById('statsModalOverlay').classList.remove('open')">✕</button>
+      <div class="modal-header" style="margin-bottom: 0;">
+        <h2 class="modal-name text-center" style="width: 100%;">Tus Estadísticas (Wordle)</h2>
+      </div>
+      <div class="modal-body" style="display: block; text-align: center;">
+        <div style="display: flex; justify-content: space-around; margin-top: 1.5rem; margin-bottom: 1rem;">
+          <div style="background: var(--bg-dark); border: 1px solid var(--bg-border); border-radius: 12px; padding: 1rem; width: 30%;">
+            <div style="font-size: 2.5rem; color: var(--text-primary); font-weight: 800; font-family: 'Outfit';" id="statPlayed">0</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Jugados</div>
+          </div>
+          <div style="background: var(--bg-dark); border: 1px solid rgba(29,185,84,0.3); border-radius: 12px; padding: 1rem; width: 30%;">
+            <div style="font-size: 2.5rem; color: #1db954; font-weight: 800; font-family: 'Outfit';" id="statWins">0</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Acertados</div>
+          </div>
+          <div style="background: var(--bg-dark); border: 1px solid rgba(61,156,245,0.3); border-radius: 12px; padding: 1rem; width: 30%;">
+            <div style="font-size: 2.5rem; color: #3d9cf5; font-weight: 800; font-family: 'Outfit';" id="statStreak">0</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Racha</div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

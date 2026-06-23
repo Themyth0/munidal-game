@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const navBtns = document.querySelectorAll('.nav-btn');
+  const navBtns = document.querySelectorAll('.nav-btn, .nav-btn-icon[data-target]');
   const viewSections = document.querySelectorAll('.view-section');
 
   // Inicializa la vista según el hash de la URL o por defecto 'home'
